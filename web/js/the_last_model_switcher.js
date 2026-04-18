@@ -536,7 +536,9 @@ function installTlmsCss() {
         .tlms-node [widget-name="_tlms_seed_toolbar"],
         .tlms-node [widget-name="_tlms_model_toolbar"],
         .tlms-node [widget-name="_tlms_admin_toolbar"],
-        .tlms-node [widget-name="_tlms_prompt_toolbar"] {
+        .tlms-node [widget-name="_tlms_prompt_toolbar"],
+        .tlms-node [widget-name="_tlms_lora_section"],
+        .tlms-node [widget-name="loras_json"] {
             padding: 0 !important;
         }
         /* Toolbar layout. The Vue-rendered wrapper around us is a
@@ -1761,6 +1763,64 @@ app.registerExtension({
          * because active_canvas isn't bound yet during nodeCreated. */
         requestAnimationFrame(() => applyEnhanceVisibility());
 
+        /* ═══ LoRA section ═══════════════════════════════════════════════
+         * Renders just below the prompt fields but above width/height. The
+         * list of current slots is persisted via the hidden `loras_json`
+         * widget (managed by the schema). Available LoRA filenames come
+         * from /list_loras (cached). */
+        let lorasExpanded;
+        try { lorasExpanded = localStorage.getItem(LORA_EXPANDED_KEY) === "1"; }
+        catch (e) { lorasExpanded = false; }
+
+        const lorasWidget = node.widgets?.find(w => w.name === "loras_json");
+        /* Always hide the backing string widget — it's not meant to be edited raw. */
+        if (lorasWidget) toggleWidget(lorasWidget, false, node);
+
+        const loraContainer = document.createElement("div");
+        loraContainer.className = "tlms-toolbar-slot tlms-lora-slot";
+        loraContainer.style.cssText = "width:100%;box-sizing:border-box;padding:2px 0;";
+
+        /* Swallow pointer/mouse events so LiteGraph doesn't open its value
+         * prompt when users click inside the LoRA rows. Click-family events
+         * must pass through so Preact's onChange/onInput handlers fire. */
+        for (const ev of ["pointerdown","pointermove","pointerup","mousedown","mousemove","mouseup"]) {
+            loraContainer.addEventListener(ev, e => e.stopPropagation(), { capture: true });
+        }
+
+        node.addDOMWidget("_tlms_lora_section", "preact", loraContainer, {
+            serialize: false,
+            hideOnZoom: false,
+        });
+
+        /* One-time fetch + render with retries until LoRA list arrives. */
+        let currentSlots = _parseLoras(lorasWidget?.value || "[]");
+
+        async function renderLoraSection() {
+            const loraList = await getLoraList();
+            _render(
+                _html`<${LoraSection}
+                    initial=${currentSlots}
+                    expanded=${lorasExpanded}
+                    loraList=${loraList}
+                    onChange=${(next) => {
+                        currentSlots = next;
+                        if (lorasWidget) {
+                            lorasWidget.value = JSON.stringify(next);
+                            lorasWidget.callback?.(lorasWidget.value);
+                        }
+                    }}
+                    onToggle=${() => {
+                        lorasExpanded = !lorasExpanded;
+                        try { localStorage.setItem(LORA_EXPANDED_KEY, lorasExpanded ? "1" : "0"); }
+                        catch (e) { /* ignore */ }
+                        renderLoraSection();
+                    }}
+                />`,
+                loraContainer,
+            );
+        }
+        renderLoraSection();
+
         /* (e) Seed tools — Preact toolbar */
         node._lastSeed = null;
 
@@ -2003,6 +2063,7 @@ app.registerExtension({
             /* Prompts */
             "positive_prompt",
             "negative_prompt",
+            "_tlms_lora_section",
 
             /* Generation settings */
             "width",
