@@ -864,6 +864,149 @@ function mountToolbar(node, widgetName, itemsOrFn, extraClass) {
     return { container, refresh };
 }
 
+/* ─── LoRA section (expandable list of LoRA slots) ───────────────── */
+function _parseLoras(json) {
+    try {
+        const arr = JSON.parse(json || "[]");
+        if (!Array.isArray(arr)) return [];
+        return arr
+            .filter(x => x && typeof x === "object")
+            .map(x => ({
+                name: String(x.name || ""),
+                strength_model: Number.isFinite(+x.strength_model) ? +x.strength_model : 1.0,
+                strength_clip:  Number.isFinite(+x.strength_clip)  ? +x.strength_clip  : 1.0,
+            }));
+    } catch (e) {
+        return [];
+    }
+}
+
+const LORA_ROW_STYLE = {
+    display: "flex",
+    gap: "6px",
+    alignItems: "center",
+    padding: "6px 8px",
+    background: "rgba(149,128,255,0.06)",
+    border: "1px solid rgba(149,128,255,0.2)",
+    borderRadius: "6px",
+    marginTop: "4px",
+};
+const LORA_SELECT_STYLE = {
+    flex: "1 1 auto",
+    minWidth: "0",
+    padding: "4px 6px",
+    background: "#17161e",
+    color: "#e0dcff",
+    border: "1px solid rgba(149,128,255,0.3)",
+    borderRadius: "4px",
+    fontSize: "12px",
+};
+const LORA_NUMBER_STYLE = {
+    width: "52px",
+    padding: "4px 6px",
+    background: "#17161e",
+    color: "#e0dcff",
+    border: "1px solid rgba(149,128,255,0.3)",
+    borderRadius: "4px",
+    fontSize: "12px",
+    textAlign: "right",
+};
+const LORA_ICONBTN_STYLE = {
+    padding: "4px",
+    background: "rgba(149,128,255,0.12)",
+    color: "#e0dcff",
+    border: "1px solid rgba(149,128,255,0.3)",
+    borderRadius: "4px",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+};
+
+function LoraSection({ initial, expanded, loraList, onChange, onToggle }) {
+    const [slots, setSlots] = _usePreactState(initial);
+    function update(newSlots) {
+        setSlots(newSlots);
+        onChange(newSlots);
+    }
+    function addSlot() {
+        update([...slots, { name: "", strength_model: 1.0, strength_clip: 1.0 }]);
+    }
+    function removeSlot(i) {
+        const next = slots.slice();
+        next.splice(i, 1);
+        update(next);
+    }
+    function setSlotField(i, field, value) {
+        const next = slots.slice();
+        next[i] = { ...next[i], [field]: value };
+        update(next);
+    }
+
+    return _html`
+        <div style=${{ width: "100%", boxSizing: "border-box" }}>
+            <div style=${{
+                display: "flex", alignItems: "center", gap: "6px",
+                padding: "4px 0", fontSize: "12px", fontWeight: 600,
+                color: "#9580ff", textTransform: "uppercase", letterSpacing: "0.5px",
+            }}>
+                <button
+                    onClick=${onToggle}
+                    title=${expanded ? "Collapse LoRA section" : "Expand LoRA section"}
+                    style=${{ ...LORA_ICONBTN_STYLE, padding: "2px" }}
+                >
+                    ${_renderLucide(expanded ? ChevronUp : ChevronDown, 14)}
+                </button>
+                <span>LoRAs (${slots.length})</span>
+                <span style=${{ flex: 1 }} />
+                <button
+                    onClick=${addSlot}
+                    title="Add a new LoRA slot"
+                    style=${LORA_ICONBTN_STYLE}
+                >
+                    ${_renderLucide(Plus, 14)}
+                </button>
+            </div>
+            ${expanded && slots.map((s, i) => _html`
+                <div style=${LORA_ROW_STYLE} key=${i}>
+                    <select
+                        value=${s.name}
+                        onChange=${(e) => setSlotField(i, "name", e.currentTarget.value)}
+                        style=${LORA_SELECT_STYLE}
+                        title="LoRA filename"
+                    >
+                        <option value="">— select LoRA —</option>
+                        ${loraList.map(n => _html`<option value=${n}>${n}</option>`)}
+                    </select>
+                    <input
+                        type="number"
+                        step="0.05"
+                        value=${s.strength_model}
+                        onInput=${(e) => setSlotField(i, "strength_model", parseFloat(e.currentTarget.value) || 0)}
+                        style=${LORA_NUMBER_STYLE}
+                        title="strength_model"
+                    />
+                    <input
+                        type="number"
+                        step="0.05"
+                        value=${s.strength_clip}
+                        onInput=${(e) => setSlotField(i, "strength_clip", parseFloat(e.currentTarget.value) || 0)}
+                        style=${LORA_NUMBER_STYLE}
+                        title="strength_clip"
+                    />
+                    <button
+                        onClick=${() => removeSlot(i)}
+                        title="Remove this LoRA slot"
+                        style=${LORA_ICONBTN_STYLE}
+                    >
+                        ${_renderLucide(Trash2, 14)}
+                    </button>
+                </div>
+            `)}
+        </div>
+    `;
+}
+
 /* ─── Pop-out prompt editor (modal overlay) ─── */
 function openPromptEditor(node) {
     const posW = node.widgets?.find(w => w.name === "positive_prompt");
