@@ -1,6 +1,7 @@
 import { app } from "../../../scripts/app.js";
 import { ComfyWidgets } from "../../../scripts/widgets.js";
 import { h as _h, render as _render } from "https://esm.sh/preact@10.19.3";
+import { useState as _usePreactState } from "https://esm.sh/preact@10.19.3/hooks";
 import htm from "https://esm.sh/htm@3.1.1";
 import {
     Shuffle, RotateCcw,
@@ -9,9 +10,14 @@ import {
     Sparkles, Check, Maximize2,
     ChevronDown, ChevronUp,
     X as LucideX,
+    Plus, Minus, Trash2,
 } from "https://esm.sh/lucide@0.469.0";
 
 const _html = htm.bind(_h);
+
+/* localStorage key for the LoRA section's expanded/collapsed preference.
+ * Module-scope so both LoraSection and the mount code can reference it. */
+const LORA_EXPANDED_KEY = "tlms.lorasExpanded";
 
 /* Lucide icons are ["tag", attrs, [["tag", attrs], ...]] trees. Convert
  * to a Preact vnode so we can drop them into our htm templates. */
