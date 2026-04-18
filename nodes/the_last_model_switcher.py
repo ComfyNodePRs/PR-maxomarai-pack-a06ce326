@@ -211,6 +211,17 @@ async def get_presets_path_api(request):
     return web.json_response({"path": os.path.abspath(PRESETS_FILE)})
 
 
+@server.PromptServer.instance.routes.get("/the_last_model_switcher/list_loras")
+async def list_loras_api(request):
+    """Return the list of LoRA filenames available in ComfyUI's loras/
+    folder(s), for the node's LoRA-slot name combo."""
+    try:
+        loras = folder_paths.get_filename_list("loras")
+    except Exception as e:
+        return web.json_response({"error": str(e), "loras": []}, status=500)
+    return web.json_response({"loras": list(loras)})
+
+
 # ──────────────────────────────────────────────────────────
 #  AI features (multi-provider: Anthropic, OpenAI, or any
 #  OpenAI-compatible API like Ollama, LM Studio, etc.)
