@@ -71,6 +71,16 @@ Supported providers:
 | Ollama (local) | — | Default URL `http://localhost:11434/v1/chat/completions`. Run `ollama serve` and `ollama pull <model>` |
 | Custom OpenAI-compatible | depends | LM Studio, vLLM, anything with `/v1/chat/completions` |
 
+### LoRA stack (inline)
+
+Stack any number of LoRAs directly on the node — no separate LoRA-loader graph. Click the `+` in the LoRA header to add a slot; each slot has a filename combo, `strength_model` and `strength_clip` number inputs, and a trash button.
+
+- Section is **collapsed by default** (chevron in the header); state persists per-browser in `localStorage["tlms.lorasExpanded"]`.
+- Slots apply in order to the model/clip chain via `comfy.sd.load_lora_for_models` **before** the node returns its outputs — upstream patches are preserved into prompt encoding and ModelSamplingFlux.
+- A missing file, an invalid strength, or a row with both strengths set to 0 is silently skipped — one bad LoRA won't kill the run.
+- State is stored in a hidden `loras_json` string widget so workflow save/load round-trips unchanged.
+- Available filenames come from `GET /the_last_model_switcher/list_loras`, which serves ComfyUI's `folder_paths.get_filename_list("loras")`.
+
 ### Toolbars on the node
 
 Four compact pill-shaped segmented toolbars replace stacked full-width buttons:
@@ -79,6 +89,8 @@ Four compact pill-shaped segmented toolbars replace stacked full-width buttons:
 - **Prompt** — `✨ Enhance · ✓ Apply · ⌄ Options · ⛶ Editor`  (Apply only appears when an enhanced prompt is pending; Options expands `enhance_style` + `enhance_instruction`)
 - **Seed** — `🔀 Random · ↺ Reuse last`
 - **Admin** — `⚙ Settings · 🔌 Test · 📄 Presets · ↻ Reload`
+
+Plus a **LoRA section** between the prompts and width/height, with its own header toolbar (chevron + slot counter + add). See above.
 
 ### Editor
 

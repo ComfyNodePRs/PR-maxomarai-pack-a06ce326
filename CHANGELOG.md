@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **TLMS: inline LoRA stack.** New collapsible LoRA section between the prompts and the width/height fields. Dynamic add/remove slots via chevron + `+` / trash icons. Each slot has: filename combo (from ComfyUI's `loras/` folder), `strength_model`, `strength_clip`. State persists in a hidden `loras_json` widget; expanded/collapsed preference in `localStorage["tlms.lorasExpanded"]`.
+- **TLMS: `GET /the_last_model_switcher/list_loras` endpoint** — returns available LoRA filenames for the frontend slot combos.
+
+### Changed
+
+- `TheLastModelSwitcher.execute()` now parses `loras_json` and chains each configured LoRA onto the loaded model/clip via `comfy.sd.load_lora_for_models` (in declared order, before ModelSamplingFlux and prompt encoding). Existing workflows without LoRAs are unaffected — default `loras_json="[]"` is a no-op. Missing files, invalid strengths, and zero-strength rows are skipped non-fatally and logged as warnings.
+
 ## [0.1.0] — 2026-04-18
 
 ### Added
