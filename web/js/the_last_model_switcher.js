@@ -804,6 +804,20 @@ function Toolbar({ items, className }) {
     `;
 }
 
+/* ─── LoRA filename cache ────────────────────────────────────────────
+ * Hits /list_loras once per page-load; the list rarely changes mid-
+ * session. Returns a promise that callers can `await` safely. */
+let _loraListPromise = null;
+function getLoraList(force = false) {
+    if (force || !_loraListPromise) {
+        _loraListPromise = fetch("/the_last_model_switcher/list_loras")
+            .then(r => r.json())
+            .then(d => Array.isArray(d?.loras) ? d.loras : [])
+            .catch(() => []);
+    }
+    return _loraListPromise;
+}
+
 /* Mount a toolbar as a DOM widget on the node. The container gets the
  * `.tlms-toolbar-slot` class which makes it participate in the node's
  * 3-column grid (auto / minmax(0,1fr) / auto) via CSS subgrid so the
