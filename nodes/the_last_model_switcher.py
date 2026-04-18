@@ -1303,6 +1303,44 @@ class TheLastModelSwitcher(io.ComfyNode):
         if loaded_model is None:
             raise ValueError(f"Model '{preset_name}' has no model file configured.")
 
+        # ── LoRA chain ───────────────────────────────────────────────
+        # Parse the JSON blob written by the frontend LoraSection and
+        # apply each entry in order. Skip any row with no name or with
+        # both strengths set to zero (that's a no-op slot). If a file
+        # is missing or a load fails, log a warning and keep going —
+        # don't fail the whole execute over one bad LoRA.
+        #
+        # load_lora_for_models returns NEW patched instances; the
+        # cached originals stay clean so caching is unaffected.
+        try:
+            _lora_list = json.loads(loras_json) if loras_json else []
+        except (json.JSONDecodeError, TypeError):
+            _lora_list = []
+
+        for _entry in _lora_list:
+            if not isinstance(_entry, dict):
+                continue
+            _name = (_entry.get("name") or "").strip()
+            try:
+                _sm = float(_entry.get("strength_model", 1.0))
+                _sc = float(_entry.get("strength_clip", 1.0))
+            except (TypeError, ValueError):
+                continue
+            if not _name or (_sm == 0.0 and _sc == 0.0):
+                continue
+            _lora_path = folder_paths.get_full_path("loras", _name)
+            if not _lora_path or not os.path.exists(_lora_path):
+                logging.warning("[TLMS] LoRA not found, skipping: %s", _name)
+                continue
+            try:
+                _lora_sd = comfy.utils.load_torch_file(_lora_path, safe_load=True)
+                loaded_model, clip_obj = comfy.sd.load_lora_for_models(
+                    loaded_model, clip_obj, _lora_sd, _sm, _sc,
+                )
+            except Exception as _e:
+                logging.warning("[TLMS] LoRA load failed for %s: %s", _name, _e)
+                continue
+
         # ── Parse sampler settings (steps, cfg, guidance_value) ──
         sc = pcfg.get("sampler", {})
         rec_sampler = sc.get("sampler_name", "euler")
