@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest an improvement or new capability for TLMS or Wayfinder.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool?
+      options:
+        - The Last Model Switcher
+        - Wayfinder
+        - New tool in the pack
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's the problem this solves?
+      description: Describe the friction, not just the solution. "I find myself doing X every time because Y."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: How would this work from a user's perspective? Sketches/screenshots welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways you've thought about solving this, and why they don't quite fit.
