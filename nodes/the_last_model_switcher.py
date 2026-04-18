@@ -1100,6 +1100,16 @@ class TheLastModelSwitcher(io.ComfyNode):
                     tooltip="Flux guidance. Auto-set from preset, or type your own value."),
 
                 # ── Advanced ──
+                # LoRA stack — value is a JSON array of {name, strength_model, strength_clip}
+                # objects, managed by the LoRA section in the node UI. Hidden from Vue
+                # rendering via the frontend's widget-hider; kept serialized in the
+                # workflow so configs round-trip on save/load.
+                io.String.Input(
+                    "loras_json",
+                    default="[]",
+                    multiline=False,
+                    tooltip="JSON-encoded list of LoRA slots. Edit via the LoRA section on the node, not here.",
+                ),
                 io.Combo.Input("weight_dtype", options=["default", "fp8_e4m3fn", "fp8_e5m2"],
                     default="default", tooltip="Weight dtype override for diffusion model.",
                     optional=True, advanced=True),
@@ -1132,6 +1142,7 @@ class TheLastModelSwitcher(io.ComfyNode):
         cfg: float = 1.0,
         guidance: float = 3.5,
         weight_dtype: str = "default",
+        loras_json: str = "[]",
     ) -> io.NodeOutput:
 
         # ── Parse preset config ──
